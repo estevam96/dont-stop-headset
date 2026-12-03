@@ -9,9 +9,21 @@ package audio
 #endif
 #include <windows.h>
 #include <mmdeviceapi.h>
-#include <endpointvolume.h>
 #include <objbase.h>
 #include <wchar.h>
+
+typedef struct DSH_IAudioMeterInformation DSH_IAudioMeterInformation;
+
+typedef struct DSH_IAudioMeterInformationVtbl {
+	HRESULT (STDMETHODCALLTYPE *QueryInterface)(DSH_IAudioMeterInformation *This, REFIID riid, void **ppvObject);
+	ULONG   (STDMETHODCALLTYPE *AddRef)(DSH_IAudioMeterInformation *This);
+	ULONG   (STDMETHODCALLTYPE *Release)(DSH_IAudioMeterInformation *This);
+	HRESULT (STDMETHODCALLTYPE *GetPeakValue)(DSH_IAudioMeterInformation *This, float *pfPeak);
+} DSH_IAudioMeterInformationVtbl;
+
+struct DSH_IAudioMeterInformation {
+	const DSH_IAudioMeterInformationVtbl *lpVtbl;
+};
 
 static const GUID DSH_CLSID_MMDeviceEnumerator = {
 	0xBCDE0395, 0xE52F, 0x467C, {0x8E, 0x3D, 0xC4, 0x57, 0x92, 0x91, 0x69, 0x2E}
@@ -117,7 +129,7 @@ static int dsh_win_is_playback_active(const wchar_t *target, HRESULT *outHR) {
 		return 0;
 	}
 
-	IAudioMeterInformation *meter = NULL;
+	DSH_IAudioMeterInformation *meter = NULL;
 	hr = IMMDevice_Activate(device, &DSH_IID_IAudioMeterInformation, CLSCTX_ALL, NULL, (void **)&meter);
 	int active = 0;
 	if (SUCCEEDED(hr) && meter != NULL) {
