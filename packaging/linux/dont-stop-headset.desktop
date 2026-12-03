@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=DontStopHeadset
+GenericName=Headset Keep-Alive
+Comment=Mantém headsets sem fio ativos na bandeja do sistema
+Exec=dont-stop-headset
+Icon=dont-stop-headset
+Terminal=false
+Categories=AudioVideo;Audio;Utility;
+StartupNotify=false
