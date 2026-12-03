@@ -15,6 +15,8 @@ import (
 	"dont-stop-headset/internal/keepalive"
 	"dont-stop-headset/internal/singleinstance"
 	"dont-stop-headset/internal/tray"
+	"dont-stop-headset/internal/updater"
+	"dont-stop-headset/internal/version"
 )
 
 func main() {
@@ -25,6 +27,8 @@ func main() {
 
 	logger, closeLog := setupLogger(cfgDir)
 	defer closeLog()
+
+	logger.Info("starting DontStopHeadset", "version", version.Display())
 
 	lock, err := singleinstance.Acquire(cfgDir)
 	if err != nil {
@@ -51,7 +55,7 @@ func main() {
 			a.UpdateStatus(st)
 		}
 	})
-	app := tray.NewApp(player, manager, cfg, logger)
+	app := tray.NewApp(player, manager, cfg, logger, cfgDir, updater.NewChecker())
 	appPtr.Store(app)
 
 	systray.Run(app.OnReady, app.OnExit)
