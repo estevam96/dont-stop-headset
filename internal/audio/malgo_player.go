@@ -22,6 +22,11 @@ func NewMalgoPlayer() *MalgoPlayer {
 	return &MalgoPlayer{}
 }
 
+// IsPlaybackActive reports whether OS audio playback is currently running on deviceName (or default output).
+func (p *MalgoPlayer) IsPlaybackActive(deviceName string) (bool, error) {
+	return isPlaybackActive(deviceName)
+}
+
 // ListDevices enumerates available audio playback devices from the OS audio backend.
 func (p *MalgoPlayer) ListDevices() ([]Device, error) {
 	p.mu.Lock()

@@ -19,3 +19,8 @@ type Player interface {
 	ListDevices() ([]Device, error)
 	PlayPulse(ctx context.Context, deviceName string, sampleRate uint32, pcmBytes []byte) error
 }
+
+// PlaybackDetector reports whether audio playback is currently active on the target or default output device.
+type PlaybackDetector interface {
+	IsPlaybackActive(deviceName string) (bool, error)
+}
