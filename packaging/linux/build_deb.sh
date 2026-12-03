@@ -17,7 +17,7 @@ mkdir -p \
   "${STAGE_DIR}/usr/share/icons/hicolor/512x512/apps"
 
 echo "==> Building binary..."
-CGO_ENABLED=1 go build -ldflags="-s -w" -o "${STAGE_DIR}/usr/bin/dont-stop-headset" ./cmd/dont-stop-headset
+CGO_ENABLED=1 go build -ldflags="-s -w -X dont-stop-headset/internal/version.Version=${VERSION}" -o "${STAGE_DIR}/usr/bin/dont-stop-headset" ./cmd/dont-stop-headset
 chmod 0755 "${STAGE_DIR}/usr/bin/dont-stop-headset"
 
 install -m 0644 "${ROOT_DIR}/internal/assets/app_icon_512.png" \
@@ -32,7 +32,7 @@ Version: ${VERSION}
 Section: sound
 Priority: optional
 Architecture: ${ARCH}
-Depends: libayatana-appindicator3-1 | libappindicator3-1, libasound2 | libpulse0
+Depends: libayatana-appindicator3-1 | libappindicator3-1, libasound2 | libasound2t64 | libpulse0
 Maintainer: DontStopHeadset Contributors
 Description: System tray utility to keep wireless headsets awake
  Emits periodic inaudible audio pulses to prevent wireless headsets such as

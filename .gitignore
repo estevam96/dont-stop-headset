@@ -3,4 +3,6 @@ dist/
 *.dmg
 *.deb
 *.app/
+*.AppImage
+*.syso
 *.log

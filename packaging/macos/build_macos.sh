@@ -24,8 +24,23 @@ fi
 rm -rf "${APP_BUNDLE}" "${ICONSET_DIR}" "${DMG_STAGE}" "${DMG_PATH}"
 mkdir -p "${APP_BUNDLE}/Contents/MacOS" "${APP_BUNDLE}/Contents/Resources" "${ICONSET_DIR}"
 
-echo "==> Building macOS binary (CGO_ENABLED=1)..."
-CGO_ENABLED=1 go build -ldflags="-s -w" -o "${APP_BUNDLE}/Contents/MacOS/dont-stop-headset" ./cmd/dont-stop-headset
+APP_VERSION="${VERSION:-dev}"
+LDFLAGS="-s -w -X dont-stop-headset/internal/version.Version=${APP_VERSION}"
+
+if [[ "${UNIVERSAL:-0}" == "1" ]]; then
+  echo "==> Building macOS universal binary (arm64 + amd64, CGO_ENABLED=1)..."
+  CGO_ENABLED=1 GOARCH=arm64 CGO_CFLAGS="-arch arm64" CGO_LDFLAGS="-arch arm64" \
+    go build -ldflags="${LDFLAGS}" -o "${DIST_DIR}/dont-stop-headset-arm64" ./cmd/dont-stop-headset
+  CGO_ENABLED=1 GOARCH=amd64 CGO_CFLAGS="-arch x86_64" CGO_LDFLAGS="-arch x86_64" \
+    go build -ldflags="${LDFLAGS}" -o "${DIST_DIR}/dont-stop-headset-amd64" ./cmd/dont-stop-headset
+  lipo -create -output "${APP_BUNDLE}/Contents/MacOS/dont-stop-headset" \
+    "${DIST_DIR}/dont-stop-headset-arm64" "${DIST_DIR}/dont-stop-headset-amd64"
+  rm -f "${DIST_DIR}/dont-stop-headset-arm64" "${DIST_DIR}/dont-stop-headset-amd64"
+  lipo -info "${APP_BUNDLE}/Contents/MacOS/dont-stop-headset"
+else
+  echo "==> Building macOS binary (CGO_ENABLED=1)..."
+  CGO_ENABLED=1 go build -ldflags="${LDFLAGS}" -o "${APP_BUNDLE}/Contents/MacOS/dont-stop-headset" ./cmd/dont-stop-headset
+fi
 
 echo "==> Building AppIcon.icns..."
 sips -z 16 16     "${SRC_ICON}" --out "${ICONSET_DIR}/icon_16x16.png" >/dev/null
