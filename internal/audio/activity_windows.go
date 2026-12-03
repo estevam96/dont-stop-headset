@@ -122,11 +122,11 @@ static int dsh_win_is_playback_active(const wchar_t *target, HRESULT *outHR) {
 	int active = 0;
 	if (SUCCEEDED(hr) && meter != NULL) {
 		float peak = 0.0f;
-		hr = IAudioMeterInformation_GetPeakValue(meter, &peak);
+		hr = meter->lpVtbl->GetPeakValue(meter, &peak);
 		if (SUCCEEDED(hr) && peak > 0.0001f) {
 			active = 1;
 		}
-		IAudioMeterInformation_Release(meter);
+		meter->lpVtbl->Release(meter);
 	} else {
 		*outHR = hr;
 	}
