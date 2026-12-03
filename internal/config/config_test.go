@@ -1,12 +1,16 @@
 package config
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
 
 func TestDefaultConfigValid(t *testing.T) {
 	def := DefaultConfig()
+	if !def.SkipWhenAudioPlaying {
+		t.Fatal("expected SkipWhenAudioPlaying to default to true")
+	}
 	got := def.Validate()
 	if got != def {
 		t.Fatalf("DefaultConfig().Validate() = %+v, want %+v", got, def)
@@ -24,6 +28,9 @@ func TestValidateClamping(t *testing.T) {
 		FrequencyHz:     2,
 		GainDB:          0,
 		SampleRate:      12345,
+		QuietStart:      "25:99",
+		QuietEnd:        "bad",
+		Language:        "fr-FR",
 	}
 
 	got := raw.Validate()
@@ -48,6 +55,15 @@ func TestValidateClamping(t *testing.T) {
 	if got.SampleRate != 48000 {
 		t.Errorf("SampleRate = %d, want 48000", got.SampleRate)
 	}
+	if got.QuietStart != "23:00" {
+		t.Errorf("QuietStart = %q, want 23:00", got.QuietStart)
+	}
+	if got.QuietEnd != "08:00" {
+		t.Errorf("QuietEnd = %q, want 08:00", got.QuietEnd)
+	}
+	if got.Language != "auto" {
+		t.Errorf("Language = %q, want auto", got.Language)
+	}
 }
 
 func TestSaveAndLoadRoundTrip(t *testing.T) {
@@ -63,15 +79,20 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	}
 
 	want := Config{
-		Enabled:         false,
-		DeviceName:      "Zeus Pro",
-		IntervalSeconds: 360,
-		PulseDurationMs: 400,
-		FadeMs:          40,
-		Mode:            ModeNoise,
-		FrequencyHz:     35,
-		GainDB:          -55,
-		SampleRate:      44100,
+		Enabled:              false,
+		DeviceName:           "Zeus Pro",
+		IntervalSeconds:      360,
+		PulseDurationMs:      400,
+		FadeMs:               40,
+		Mode:                 ModeNoise,
+		FrequencyHz:          35,
+		GainDB:               -55,
+		SampleRate:           44100,
+		SkipWhenAudioPlaying: false,
+		QuietHoursEnabled:    true,
+		QuietStart:           "22:30",
+		QuietEnd:             "07:15",
+		Language:             "en",
 	}
 	if err := SaveToPath(path, want); err != nil {
 		t.Fatalf("SaveToPath failed: %v", err)
@@ -83,5 +104,18 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	}
 	if got != want {
 		t.Fatalf("round trip got %+v, want %+v", got, want)
+	}
+
+	// Legacy config JSON missing new fields should keep defaults (including SkipWhenAudioPlaying=true).
+	legacyPath := filepath.Join(t.TempDir(), "legacy.json")
+	if err := os.WriteFile(legacyPath, []byte(`{"enabled":true,"interval_seconds":240}`), 0o644); err != nil {
+		t.Fatalf("write legacy config: %v", err)
+	}
+	legacy, err := LoadFromPath(legacyPath)
+	if err != nil {
+		t.Fatalf("LoadFromPath legacy failed: %v", err)
+	}
+	if !legacy.SkipWhenAudioPlaying || legacy.QuietStart != "23:00" || legacy.QuietEnd != "08:00" || legacy.Language != "auto" {
+		t.Fatalf("unexpected legacy defaults: %+v", legacy)
 	}
 }

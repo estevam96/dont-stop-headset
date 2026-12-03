@@ -5,6 +5,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
+
+	"dont-stop-headset/internal/i18n"
 )
 
 const (
@@ -18,29 +22,39 @@ const (
 
 // Config holds persisted user settings for the headset keep-alive app.
 type Config struct {
-	Enabled         bool    `json:"enabled"`
-	DeviceName      string  `json:"device_name"`
-	IntervalSeconds int     `json:"interval_seconds"`
-	PulseDurationMs int     `json:"pulse_duration_ms"`
-	FadeMs          int     `json:"fade_ms"`
-	Mode            string  `json:"mode"`
-	FrequencyHz     float64 `json:"frequency_hz"`
-	GainDB          float64 `json:"gain_db"`
-	SampleRate      uint32  `json:"sample_rate"`
+	Enabled              bool    `json:"enabled"`
+	DeviceName           string  `json:"device_name"`
+	IntervalSeconds      int     `json:"interval_seconds"`
+	PulseDurationMs      int     `json:"pulse_duration_ms"`
+	FadeMs               int     `json:"fade_ms"`
+	Mode                 string  `json:"mode"`
+	FrequencyHz          float64 `json:"frequency_hz"`
+	GainDB               float64 `json:"gain_db"`
+	SampleRate           uint32  `json:"sample_rate"`
+	SkipWhenAudioPlaying bool    `json:"skip_when_audio_playing"`
+	QuietHoursEnabled    bool    `json:"quiet_hours_enabled"`
+	QuietStart           string  `json:"quiet_start"`
+	QuietEnd             string  `json:"quiet_end"`
+	Language             string  `json:"language"`
 }
 
 // DefaultConfig returns safe defaults tuned for the Redragon Zeus Pro (~10m auto-sleep).
 func DefaultConfig() Config {
 	return Config{
-		Enabled:         true,
-		DeviceName:      "",
-		IntervalSeconds: 240,
-		PulseDurationMs: 300,
-		FadeMs:          30,
-		Mode:            ModeSine,
-		FrequencyHz:     30.0,
-		GainDB:          -65.0,
-		SampleRate:      48000,
+		Enabled:              true,
+		DeviceName:           "",
+		IntervalSeconds:      240,
+		PulseDurationMs:      300,
+		FadeMs:               30,
+		Mode:                 ModeSine,
+		FrequencyHz:          30.0,
+		GainDB:               -65.0,
+		SampleRate:           48000,
+		SkipWhenAudioPlaying: true,
+		QuietHoursEnabled:    false,
+		QuietStart:           "23:00",
+		QuietEnd:             "08:00",
+		Language:             i18n.LangAuto,
 	}
 }
 
@@ -90,7 +104,42 @@ func (c Config) Validate() Config {
 		c.SampleRate = def.SampleRate
 	}
 
+	if !IsValidHHMM(c.QuietStart) {
+		c.QuietStart = def.QuietStart
+	} else {
+		c.QuietStart = strings.TrimSpace(c.QuietStart)
+	}
+	if !IsValidHHMM(c.QuietEnd) {
+		c.QuietEnd = def.QuietEnd
+	} else {
+		c.QuietEnd = strings.TrimSpace(c.QuietEnd)
+	}
+	c.Language = i18n.NormalizeLanguage(c.Language)
+
 	return c
+}
+
+// IsValidHHMM reports whether s is a valid 24-hour "HH:MM" timestamp.
+func IsValidHHMM(s string) bool {
+	_, ok := ParseHHMM(s)
+	return ok
+}
+
+// ParseHHMM parses a "HH:MM" 24-hour string into minutes since midnight.
+func ParseHHMM(s string) (int, bool) {
+	trimmed := strings.TrimSpace(s)
+	if len(trimmed) != 5 || trimmed[2] != ':' {
+		return 0, false
+	}
+	hh, err := strconv.Atoi(trimmed[:2])
+	if err != nil || hh < 0 || hh > 23 {
+		return 0, false
+	}
+	mm, err := strconv.Atoi(trimmed[3:])
+	if err != nil || mm < 0 || mm > 59 {
+		return 0, false
+	}
+	return hh*60 + mm, true
 }
 
 // ConfigDir returns the OS-specific configuration directory for DontStopHeadset.
