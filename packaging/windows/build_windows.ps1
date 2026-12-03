@@ -12,7 +12,7 @@ if ($Version -match '^v?(\d+\.\d+\.\d+)') {
 
 Push-Location $RootDir
 try {
-    if (-not (Test-Path "internal\assets\app_icon_512.png")) {
+    if (-not (Test-Path "internal\assets\app_icon_256.png")) {
         Write-Host "==> Generating icons..."
         go run ./cmd/genicons
         if ($LASTEXITCODE -ne 0) {

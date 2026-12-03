@@ -28,8 +28,9 @@ func main() {
 	activeColor32 := renderTrayIcon(32, true, true)
 	pausedColor32 := renderTrayIcon(32, false, true)
 
-	// High-res app icon (512x512) for macOS .icns, Windows installer, and Linux desktop.
+	// High-res app icons (512x512 for macOS .icns/Linux desktop, 256x256 for Windows ICO/winres).
 	appIcon := renderAppIcon(512)
+	appIcon256 := renderAppIcon(256)
 
 	writePNG(filepath.Join(outDir, "tray_active.png"), activeTemplate)
 	writePNG(filepath.Join(outDir, "tray_paused.png"), pausedTemplate)
@@ -38,6 +39,7 @@ func main() {
 	writeICO(filepath.Join(outDir, "tray_active.ico"), activeColor32)
 	writeICO(filepath.Join(outDir, "tray_paused.ico"), pausedColor32)
 	writePNG(filepath.Join(outDir, "app_icon_512.png"), appIcon)
+	writePNG(filepath.Join(outDir, "app_icon_256.png"), appIcon256)
 
 	fmt.Println("Generated all icons in", outDir)
 }

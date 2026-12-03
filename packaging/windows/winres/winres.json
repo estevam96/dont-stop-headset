@@ -2,7 +2,7 @@
   "RT_GROUP_ICON": {
     "APP": {
       "0000": [
-        "../../../internal/assets/app_icon_512.png"
+        "../../../internal/assets/app_icon_256.png"
       ]
     }
   },
